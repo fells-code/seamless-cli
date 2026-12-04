@@ -1,7 +1,13 @@
 import fs from "fs";
 import path from "path";
 import { parseEnv } from "./env.js";
-import { apiRequest, isRateLimited, joinUrl, jsonBody } from "./http.js";
+import {
+  apiRequest,
+  type ApiResponse,
+  isRateLimited,
+  joinUrl,
+  jsonBody,
+} from "./http.js";
 import { deliveryCode } from "./loginFlow.js";
 
 export const LOCAL_AUTH_URL = "http://localhost:5312";
@@ -98,25 +104,15 @@ export async function waitForAuthServer(
   );
 }
 
-/**
- * Issues a fresh email code for the address through registration, with external
- * delivery so it comes back in the response.
- *
- * The auth server keeps one email code per account, so this code replaces whatever
- * the browser's own registration or sign-in sent and is accepted on that page. For an
- * address with no account yet, registration creates it, which is what grants the
- * owner its admin role.
- */
-export async function requestOwnerCode(
+async function send(
   authUrl: string,
   email: string,
-): Promise<string> {
+  path: string,
+  init: RequestInit,
+): Promise<ApiResponse<Record<string, unknown>>> {
   let res;
   try {
-    res = await apiRequest<Record<string, unknown>>(
-      joinUrl(authUrl, "/registration/register"),
-      jsonBody("POST", { email }, { [EXTERNAL_DELIVERY_HEADER]: "external" }),
-    );
+    res = await apiRequest<Record<string, unknown>>(joinUrl(authUrl, path), init);
   } catch {
     throw new OwnerCodeError(`Could not reach the auth server at ${authUrl}.`);
   }
@@ -132,8 +128,59 @@ export async function requestOwnerCode(
   if (!res.ok) {
     throw new OwnerCodeError(`The auth server refused the request (${res.status}).`);
   }
+  return res;
+}
 
-  const code = deliveryCode(res.data);
+function preAuthToken(data: Record<string, unknown> | null): string | undefined {
+  const token = data?.token;
+  return typeof token === "string" && token ? token : undefined;
+}
+
+/**
+ * Issues a fresh email code for the address, with external delivery so it comes back
+ * in the response.
+ *
+ * The auth server keeps one email code per account, so this code replaces whatever
+ * the browser's own registration or sign-in sent and is accepted on that page. For an
+ * address with no account yet, or one not yet verified, registration issues it and
+ * creates the account, which is what grants the owner its admin role.
+ *
+ * From auth API 0.24.0, registration answers an address whose account is already
+ * verified as a new sign-up with no code, so the same email is then signed in instead
+ * and the code comes from the sign-in code route.
+ */
+export async function requestOwnerCode(
+  authUrl: string,
+  email: string,
+): Promise<string> {
+  const external = { [EXTERNAL_DELIVERY_HEADER]: "external" };
+
+  const registered = await send(
+    authUrl,
+    email,
+    "/registration/register",
+    jsonBody("POST", { email }, external),
+  );
+  const registrationCode = deliveryCode(registered.data);
+  if (registrationCode) return registrationCode;
+
+  // `/login` answers every address with a pre-auth token, a decoy one when there is no
+  // verified account, and a decoy is sent no code. So a missing code below means the
+  // server withheld it or there is no account to sign in, never a wrong guess at which.
+  const started = await send(
+    authUrl,
+    email,
+    "/login",
+    jsonBody("POST", { identifier: email }),
+  );
+  const token = preAuthToken(started.data);
+  const sent = token
+    ? await send(authUrl, email, "/otp/generate-login-email-otp", {
+        method: "POST",
+        headers: { ...external, Authorization: `Bearer ${token}` },
+      })
+    : undefined;
+  const code = sent ? deliveryCode(sent.data) : undefined;
   if (!code) {
     throw new OwnerCodeError(
       "The auth server did not return the code. It returns codes only outside production with ALLOW_UNCREDENTIALED_DELIVERY_SECRETS=true, which seamless init sets.",

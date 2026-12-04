@@ -228,7 +228,9 @@ can finish registering without reading container logs.
 
 Register in the browser with the owner address first. When the page asks
 for a code, run this from the project directory and enter what it prints.
-The code replaces any code sent before and expires in 5 minutes.
+The code replaces any code sent before and expires in 5 minutes. Signing
+in again later works the same way: for an owner who has already
+registered, the code is a sign-in code.
 
 [email]
   • Defaults to OWNER_EMAIL from auth/.env or docker-compose.yml

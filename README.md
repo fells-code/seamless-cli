@@ -496,7 +496,8 @@ seamless owner-code
 The local stack sends no email, so when the page asks for a code, `seamless owner-code` prints one
 for the owner. It waits for the auth server, defaults to the project's `OWNER_EMAIL`, and only talks
 to a local auth server (`--url`, default `http://localhost:5312`). The code replaces any code sent
-before, so run it after the page asks, and enter it within 5 minutes.
+before, so run it after the page asks, and enter it within 5 minutes. It also works when the owner
+signs in again later: for an address that has already registered, it prints a sign-in code.
 
 The owner gets `admin:write` (or `admin` on an instance whose available roles list only that). Email
 OTP registration creates the account before the address is verified, but an unverified account
