@@ -7,12 +7,12 @@ export const POSTGRES_IMAGE = "postgres:18";
 // bumped, because a tag can be moved and what it names is then built and run on the
 // developer's machine. Bump them together: `npm run check:templates-pin` (run in CI)
 // checks every pin in this file against its tag and fails when one disagrees.
-export const SEAMLESS_AUTH_API_VERSION = "v0.23.0";
+export const SEAMLESS_AUTH_API_VERSION = "v0.24.3";
 
-export const SEAMLESS_AUTH_API_COMMIT = "afd4495c2af3f2be709d4f8802124870382a7716";
+export const SEAMLESS_AUTH_API_COMMIT = "f05dc338f0f62a89e516e7dfb977b7e4bb5fdc2a";
 
 export const SEAMLESS_AUTH_API_IMAGE_DIGEST =
-  "sha256:c32b2e84a32b2b5a2fd69112453090f62a89226e81f86cf2d06d49ec9fafc2c9";
+  "sha256:95fb964f0430215f75310aa311950ba024e166bdb7dfb6b8673c6230d3d6c999";
 
 export const SEAMLESS_AUTH_API_IMAGE = `ghcr.io/fells-code/seamless-auth-api:${SEAMLESS_AUTH_API_VERSION}@${SEAMLESS_AUTH_API_IMAGE_DIGEST}`;
 
