@@ -41,6 +41,6 @@ export const SEAMLESS_AUTH_ADMIN_DASHBOARD_COMMIT = "df2a8b78f7a8eb7adeec67e900d
 // SEAMLESS_TEMPLATES_DIR.
 export const SEAMLESS_TEMPLATES_REPO = "fells-code/seamless-templates";
 
-export const SEAMLESS_TEMPLATES_REF = "v0.22.1";
+export const SEAMLESS_TEMPLATES_REF = "v0.23.0";
 
-export const SEAMLESS_TEMPLATES_COMMIT = "0c0618e4c8f13af9ffd68b1129719bd375e5dd25";
+export const SEAMLESS_TEMPLATES_COMMIT = "a9945875b172aacbfbe17de724e8f1ba46edabec";
