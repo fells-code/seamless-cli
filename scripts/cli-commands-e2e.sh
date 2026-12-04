@@ -112,9 +112,12 @@ seamless users list --json | jq -e --arg e "$OWNER" 'any(.[]; .email == $e)' >/d
 # with a code from the user's authenticator app. Give the owner one, check that a
 # write without a code is refused with the step-up message, then let the first write
 # step up from SEAMLESS_TOTP_CODE. The step-up then covers the rest of the run.
+# From v0.24 a step-up only accepts an app enrolled before the session signed in, so
+# the owner signs in again after enrolling, as a person would.
 echo "==> admin step-up with an authenticator app"
 TOTP_STATE="$WORKDIR/totp.json"
 node "$REPO_ROOT/scripts/e2e-authenticator.mjs" enroll "$TOTP_STATE"
+seamless profile login "$PROFILE" "$OWNER" --local
 if refused="$(seamless org create "No Step-up" --slug no-step-up 2>&1 </dev/null)"; then
   fail "an admin write without a step-up succeeded."
 fi

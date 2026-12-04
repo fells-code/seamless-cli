@@ -17,10 +17,12 @@ import {
   forbidden,
   isFactorRejection,
   isStepUpRequired,
+  isStepUpUnavailable,
   MAX_CODE_ATTEMPTS,
   NO_AUTHENTICATOR_MESSAGE,
   STEP_UP_REQUIRED_MESSAGE,
   StepUpError,
+  STEP_UP_UNAVAILABLE_MESSAGE,
   TOTP_CODE_ENV,
 } from "./stepUp.js";
 import { isInteractive } from "./tty.js";
@@ -108,6 +110,14 @@ describe("response classification", () => {
     expect(plain).toBeInstanceOf(PermissionError);
     expect(plain).not.toBeInstanceOf(StepUpError);
     expect(plain.message).toMatch(/requires an admin role/);
+  });
+
+  it("tells an authenticator app too new for step-up apart from a wrong code", () => {
+    const tooNew = response(401, { error: "step_up_unavailable" });
+    expect(isStepUpUnavailable(tooNew)).toBe(true);
+    expect(isFactorRejection(tooNew)).toBe(false);
+    expect(isStepUpUnavailable(wrongCode)).toBe(false);
+    expect(isStepUpUnavailable(response(403, { error: "step_up_unavailable" }))).toBe(false);
   });
 
   it("treats only a rejected code as a factor rejection", () => {
@@ -351,6 +361,12 @@ describe("authenticatorAppStepUp: verify errors", () => {
     expect(err.message).toBe(
       "Too many code attempts. Wait a few minutes and run the command again.",
     );
+  });
+
+  it("says to sign in again when the app was enrolled after this session signed in", async () => {
+    const err = await failWith(response(401, { error: "step_up_unavailable" }));
+    expect(err).toBeInstanceOf(StepUpError);
+    expect(err.message).toBe(STEP_UP_UNAVAILABLE_MESSAGE);
   });
 
   it("reports any other failure with its status", async () => {

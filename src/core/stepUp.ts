@@ -60,6 +60,17 @@ export function isFactorRejection(res: Pick<ApiResponse, "status" | "data">): bo
   return res.status === 401 && errorCode(res.data) === "totp_verification_failed";
 }
 
+// From auth API 0.24.0 a step-up only accepts an authenticator app enrolled before
+// the session signed in, and refuses a newer one with this 401. It is an answer about
+// the factor, not the access token: refreshing cannot change it, and another code from
+// the same app gets the same answer.
+export function isStepUpUnavailable(res: Pick<ApiResponse, "status" | "data">): boolean {
+  return res.status === 401 && errorCode(res.data) === "step_up_unavailable";
+}
+
+export const STEP_UP_UNAVAILABLE_MESSAGE =
+  "Your authenticator app was added after this session signed in, and a step-up only accepts one from before it. Sign in again, then run this command again.";
+
 export function forbidden(res: Pick<ApiResponse, "status" | "data">): PermissionError {
   return isStepUpRequired(res)
     ? new StepUpError(STEP_UP_REQUIRED_MESSAGE)
@@ -175,6 +186,10 @@ export function authenticatorAppStepUp(
       const res = await client.post<unknown>("/totp/verify-mfa", { code });
 
       if (res.ok) return;
+
+      if (isStepUpUnavailable(res)) {
+        throw new StepUpError(STEP_UP_UNAVAILABLE_MESSAGE);
+      }
 
       if (isFactorRejection(res)) {
         if (attempt >= MAX_CODE_ATTEMPTS) {
