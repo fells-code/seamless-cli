@@ -150,10 +150,49 @@ describe("requestOwnerCode", () => {
     expect(JSON.parse(init.body)).toEqual({ email: "owner@example.com" });
   });
 
+  it("signs in for the code when registration returns none for a verified owner", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(200, { message: "Success", sub: "other", token: "decoy", ttl: 300 }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          message: "Success",
+          token: "pre-auth",
+          identifierType: "email",
+          loginMethods: ["email_otp"],
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(200, {
+          message: "success",
+          token: "pre-auth-2",
+          delivery: { kind: "otp_email", to: "owner@example.com", token: "XYZ789" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      requestOwnerCode("http://localhost:5312", "owner@example.com"),
+    ).resolves.toBe("XYZ789");
+
+    const [loginUrl, loginInit] = fetchMock.mock.calls[1];
+    expect(loginUrl).toBe("http://localhost:5312/login");
+    expect(loginInit.method).toBe("POST");
+    expect(JSON.parse(loginInit.body)).toEqual({ identifier: "owner@example.com" });
+
+    const [sendUrl, sendInit] = fetchMock.mock.calls[2];
+    expect(sendUrl).toBe("http://localhost:5312/otp/generate-login-email-otp");
+    expect(sendInit.method).toBe("POST");
+    expect(sendInit.headers.Authorization).toBe("Bearer pre-auth");
+    expect(sendInit.headers["x-seamless-auth-delivery-mode"]).toBe("external");
+  });
+
   it("explains the dev setting when the server withholds the code", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(async () =>
         jsonResponse(200, { message: "Success", sub: "u1", token: "e", ttl: 300 }),
       ),
     );
@@ -161,6 +200,34 @@ describe("requestOwnerCode", () => {
     await expect(
       requestOwnerCode("http://localhost:5312", "owner@example.com"),
     ).rejects.toThrow(/ALLOW_UNCREDENTIALED_DELIVERY_SECRETS/);
+  });
+
+  it("does not ask for a sign-in code when the login answer carries no token", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { message: "Success" }))
+      .mockResolvedValueOnce(jsonResponse(200, { message: "Success" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      requestOwnerCode("http://localhost:5312", "owner@example.com"),
+    ).rejects.toThrow(/did not return the code/);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("names a refusal from the sign-in code route", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(200, { message: "Success", token: "decoy" }))
+        .mockResolvedValueOnce(jsonResponse(200, { message: "Success", token: "pre-auth" }))
+        .mockResolvedValueOnce(jsonResponse(403, { error: "login_method_disabled" })),
+    );
+
+    await expect(
+      requestOwnerCode("http://localhost:5312", "owner@example.com"),
+    ).rejects.toThrow(/refused the request \(403\)/);
   });
 
   it.each([
