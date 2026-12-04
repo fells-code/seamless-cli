@@ -17,6 +17,7 @@ import { sessionStepUp } from "./providerStepUp.js";
 import {
   isFactorRejection,
   isStepUpRequired,
+  isStepUpUnavailable,
   type StepUpHandler,
   type StepUpSession,
 } from "./stepUp.js";
@@ -249,7 +250,12 @@ async function createClientForProfile(
     const sentWith = session.accessToken;
     let res = await apiRequest<T>(url, build());
 
-    if (res.status === 401 && session.refreshToken && !isFactorRejection(res)) {
+    if (
+      res.status === 401 &&
+      session.refreshToken &&
+      !isFactorRejection(res) &&
+      !isStepUpUnavailable(res)
+    ) {
       // Only refresh if nothing else already did while this request was in flight.
       // Otherwise a burst of 401s against one stale token would each rotate again.
       if (session.accessToken === sentWith) {

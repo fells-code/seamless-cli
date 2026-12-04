@@ -701,6 +701,17 @@ describe("step-up on admin writes", () => {
     expect((await getTokens(profile))?.refreshToken).toBe("refresh");
   });
 
+  it("returns a step-up refused for a too-new app without refreshing or clearing the session", async () => {
+    const calls = mockFetch([() => json({ error: "step_up_unavailable" }, 401)]);
+
+    const client = await createAuthClient({ stepUp: vi.fn() });
+    const res = await client.post("/totp/verify-mfa", { code: "123456" });
+
+    expect(res.status).toBe(401);
+    expect(calls).toHaveLength(1);
+    expect((await getTokens(profile))?.refreshToken).toBe("refresh");
+  });
+
   it("steps up with the authenticator app by default", async () => {
     vi.stubEnv("SEAMLESS_TOTP_CODE", "123456");
     const calls = mockFetch([
