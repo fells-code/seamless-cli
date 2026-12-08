@@ -165,7 +165,8 @@ Modes and sibling repos:
   against the starter's own screens. The manifest's `verify.project` (falling back to the
   registry `framework`) picks the specs; a full-stack template with none is announced and
   skipped. The starter serves `/auth` itself, so it reads codes from its own capture readout
-  (`/api/verify-capture/<recipient>`, on only with `SEAMLESS_VERIFY_CAPTURE=true`) rather than
+  (`/api/verify-capture/<recipient>`, on only with `SEAMLESS_VERIFY_CAPTURE=true`, and sending
+  `SEAMLESS_VERIFY_CAPTURE_TOKEN` as a bearer token, which the starter requires) rather than
   the adapter's. It builds from its own lockfile, so it runs its pinned SDKs even with `--local`.
 - Chromium resolves `localhost` to 127.0.0.1 (`--host-resolver-rules`), because Docker publishes
   on IPv4 and a developer's own server on `[::1]:5173` would otherwise answer. The page origin has

@@ -21,6 +21,11 @@ export const MOCK_OIDC_PORT = Number(process.env.SEAMLESS_MOCK_OIDC_PORT ?? 9000
 export const API_SERVICE_TOKEN =
   process.env.SEAMLESS_API_SERVICE_TOKEN ?? 'verify-dev-service-token';
 
+// Must match the full-stack starter's SEAMLESS_VERIFY_CAPTURE_TOKEN: its code
+// read-back route answers only this bearer token.
+export const VERIFY_CAPTURE_TOKEN =
+  process.env.SEAMLESS_VERIFY_CAPTURE_TOKEN ?? 'verify-dev-capture-token-not-a-real-secret';
+
 // Must match the API's OWNER_EMAIL so the harness can assert that registering
 // the tenant owner grants the admin role at signup.
 export const OWNER_EMAIL = process.env.SEAMLESS_OWNER_EMAIL ?? 'owner@verify.local';

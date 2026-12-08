@@ -690,6 +690,11 @@ export async function runVerify(args: string[] = []): Promise<void> {
   const serviceToken =
     process.env.API_SERVICE_TOKEN ??
     "verify-dev-service-token-not-a-real-secret";
+  // The Next.js starter's code read-back route answers only this bearer token. It
+  // must be at least 32 characters and differ from the service token.
+  const captureToken =
+    process.env.SEAMLESS_VERIFY_CAPTURE_TOKEN ??
+    "verify-dev-capture-token-not-a-real-secret";
   // Fixed before the stack boots so the harness can register exactly this
   // address and assert the API's owner-admin grant.
   const ownerEmail = process.env.OWNER_EMAIL ?? "owner@verify.local";
@@ -699,6 +704,8 @@ export async function runVerify(args: string[] = []): Promise<void> {
     API_SERVICE_TOKEN: serviceToken,
     JWKS_KID: process.env.JWKS_KID ?? "dev-main",
     OWNER_EMAIL: ownerEmail,
+    // read by the full-stack starter and by the harness
+    SEAMLESS_VERIFY_CAPTURE_TOKEN: captureToken,
     // consumed by the harness
     SEAMLESS_API_SERVICE_TOKEN: serviceToken,
     SEAMLESS_OWNER_EMAIL: ownerEmail,

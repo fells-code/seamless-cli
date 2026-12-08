@@ -1,10 +1,13 @@
 import { expect, Page } from '@playwright/test';
 
+import { VERIFY_CAPTURE_TOKEN } from './env';
+
 // Browser-facing helpers for the Next.js full-stack starter (served at REACT_URL).
 // It serves /auth itself and renders its own sign-in screen (src/components/
 // SignIn.tsx in the template), so these drive that screen rather than the SDK's
 // bundled one. Codes come from the starter's own capture readout, which
-// SEAMLESS_VERIFY_CAPTURE turns on in the conformance stack.
+// SEAMLESS_VERIFY_CAPTURE turns on in the conformance stack. The readout answers
+// only a request with SEAMLESS_VERIFY_CAPTURE_TOKEN as its bearer token.
 //
 // The readout is fetched from the page, so it goes wherever the browser goes for
 // the app's origin (see the host resolver rule in playwright.config.ts).
@@ -16,11 +19,20 @@ async function readCaptureBody(
   page: Page,
   recipient: string,
 ): Promise<{ token?: unknown; magicLinkUrl?: unknown } | null> {
-  const { status, body } = await page.evaluate(async (path) => {
-    const res = await fetch(path, { cache: 'no-store' });
-    return { status: res.status, body: res.ok ? await res.json() : null };
-  }, capturePath(recipient));
-  expect(status, `capture readout -> ${status} (is SEAMLESS_VERIFY_CAPTURE set?)`).toBe(200);
+  const { status, body } = await page.evaluate(
+    async ({ path, token }) => {
+      const res = await fetch(path, {
+        cache: 'no-store',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      return { status: res.status, body: res.ok ? await res.json() : null };
+    },
+    { path: capturePath(recipient), token: VERIFY_CAPTURE_TOKEN },
+  );
+  expect(
+    status,
+    `capture readout -> ${status} (are SEAMLESS_VERIFY_CAPTURE and SEAMLESS_VERIFY_CAPTURE_TOKEN set?)`,
+  ).toBe(200);
   return body;
 }
 
