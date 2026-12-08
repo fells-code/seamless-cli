@@ -20,6 +20,9 @@
 #   API_SERVICE_TOKEN   shared secret between the API and the apps. The API reads it
 #                       under that name; the adapters and the full-stack starter
 #                       read it as SEAMLESS_SERVICE_TOKEN
+#   SEAMLESS_VERIFY_CAPTURE_TOKEN  bearer token the full-stack starter's code
+#                       read-back route requires (at least 32 characters, not the
+#                       service token); the harness sends it
 #   JWKS_KID            kid header on the adapters' service tokens (the API never checks it)
 #   OWNER_EMAIL         tenant owner; this email gets the admin role at signup
 #
@@ -408,7 +411,9 @@ services:
   # It serves /auth itself, so it talks to the auth API directly and needs no
   # adapter. SEAMLESS_VERIFY_CAPTURE turns on the starter's capture transport,
   # which holds OTP and magic-link codes for the harness to read; it is off in
-  # every other environment.
+  # every other environment. The read-back route answers only a request carrying
+  # SEAMLESS_VERIFY_CAPTURE_TOKEN as a bearer token; a starter from before that
+  # check ignores the variable.
   #
   # Built from the template's own lockfile, so it runs the SDK versions the
   # starter pins, with or without --local.
@@ -430,6 +435,7 @@ services:
       COOKIE_SIGNING_KEY: ${API_SERVICE_TOKEN}
       JWKS_KID: ${JWKS_KID}
       SEAMLESS_VERIFY_CAPTURE: 'true'
+      SEAMLESS_VERIFY_CAPTURE_TOKEN: ${SEAMLESS_VERIFY_CAPTURE_TOKEN}
       # The admin dashboard at /console, proxied from auth-api (which serves its
       # bundled build by default). ORIGINS above already allows this origin.
       SERVE_ADMIN_CONSOLE: 'true'

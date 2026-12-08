@@ -267,6 +267,22 @@ describe("runVerify: published (default) mode", () => {
     const env = dockerUp?.[3] as NodeJS.ProcessEnv;
     expect((env.API_SERVICE_TOKEN ?? "").length).toBeGreaterThanOrEqual(32);
   });
+
+  it("defaults the capture token to >=32 chars, apart from the service token", async () => {
+    delete process.env.API_SERVICE_TOKEN;
+    delete process.env.SEAMLESS_VERIFY_CAPTURE_TOKEN;
+    await runVerify(["--api-only"]);
+
+    const dockerUp = vi
+      .mocked(runCommand)
+      .mock.calls.find(
+        (c) => c[0] === "docker" && (c[1] as string[]).includes("up"),
+      );
+    const env = dockerUp?.[3] as NodeJS.ProcessEnv;
+    const captureToken = env.SEAMLESS_VERIFY_CAPTURE_TOKEN ?? "";
+    expect(captureToken.length).toBeGreaterThanOrEqual(32);
+    expect(captureToken).not.toBe(env.API_SERVICE_TOKEN);
+  });
 });
 
 describe("runVerify with an Angular app", () => {
