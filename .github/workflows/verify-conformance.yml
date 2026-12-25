@@ -124,7 +124,7 @@ jobs:
       # Exposes ACTIONS_CACHE_URL and ACTIONS_RUNTIME_TOKEN to the build, which the
       # `type=gha` cache backend needs and which are otherwise only visible to actions.
       - name: Expose the Actions cache to buildx
-        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
 
       # pnpm keeps its own store rather than using ~/.npm, so the setup-node cache above
       # does nothing for the server install. Skipped with the install it serves.
